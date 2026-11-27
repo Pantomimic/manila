@@ -6,7 +6,7 @@
 <title>Manila</title>
 <style>
   html, body { margin: 0; height: 100%; background: #0d0b06; overflow: hidden; font: 14px/1.4 system-ui, sans-serif; color: #e9dfb8; }
-  canvas { display: block; width: 100vw; height: 100vh; cursor: crosshair; }
+  canvas { display: block; width: 100vw; height: 100vh; height: 100dvh; cursor: crosshair; touch-action: none; }
   #menu { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: rgba(13, 11, 6, .72); text-align: center; padding: 16px; }
   #menu h1 { margin: 0; font-weight: 300; letter-spacing: .3em; text-transform: uppercase; font-size: 28px; }
   #menu button { font: inherit; padding: 10px 28px; background: #e9dfb8; color: #1a160c; border: 0; border-radius: 3px; cursor: pointer; }
@@ -29,6 +29,12 @@
   #sd input { font: inherit; background: rgba(0,0,0,.35); color: #e9dfb8; border: 1px solid rgba(233, 223, 184, .4); border-radius: 3px; padding: 4px 8px; }
   #sd button { padding: 5px 12px; background: transparent; color: #e9dfb8; border: 1px solid rgba(233, 223, 184, .5); }
   #ver { opacity: .4; font-size: 11px; }
+  #tr { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; font-size: 13px; }
+  #tr button { padding: 6px 14px; background: transparent; color: #e9dfb8; border: 1px solid rgba(233, 223, 184, .5); }
+  .tonly { display: none; }
+  body.touch .tonly { display: block; }
+  body.touch #go, body.touch .keys, body.touch #ph, body.touch #goto, body.touch #vl label:nth-child(2) { display: none; }
+  body.touch #tr button { padding: 10px 18px; }
   #err { color: #ffb4a0; max-width: 520px; }
 </style>
 </head>
@@ -37,10 +43,12 @@
 <div id="menu">
   <h1>Manila</h1>
   <button id="go">Enter</button>
+  <div id="tr"><button id="tourw">Watch it wander</button><button id="tourd">Watch it descend</button><button id="vhsbtn">Camcorder look: off</button></div>
+  <small class="tonly">Touch screens get the tours. To walk it yourself, open it on a computer.</small>
   <div id="vl"><label>Volume <input id="vol" type="range" min="0" max="100" value="50"></label><label>Mouse <input id="sens" type="range" min="0" max="100" value="50"></label>
     <label>Graphics <select id="gfx"><option value="auto">Auto</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option><option value="ultra">Ultra</option></select></label></div>
-  <small>WASD move &middot; mouse look &middot; Shift run &middot; C crouch &middot; right-click zoom &middot; M mute &middot; H stats &middot; Esc menu</small>
-  <small>F drone (Space up, C down) &middot; P photo &middot; O auto camera &middot; V camcorder look</small>
+  <small class="keys">WASD move &middot; mouse look &middot; Shift run &middot; C crouch &middot; right-click zoom &middot; M mute &middot; H stats &middot; Esc menu</small>
+  <small class="keys">F drone (Space up, C down) &middot; P photo &middot; O auto camera &middot; V camcorder look &middot; T tour (Shift+T descend)</small>
   <div id="ph"><span id="phn"></span><button id="phsave">Save all (.zip)</button><button id="phdir">Save straight to a folder</button></div>
   <div id="sd"><label>Seed <input id="seedin" inputmode="numeric" size="9"></label><button id="seedgo">Go</button><button id="seednew">New random</button>
     <input id="goto" placeholder="Paste a line from where.txt to go there" size="34"></div>

@@ -7,8 +7,9 @@ import { levelOf, levelSeed, groundAt, ceilAt, collideProps, FH } from './levels
 export const DRONE_R = 0.2, DRONE_H = 0.12, DRONE_SPEED = 3, DRONE_FAST = 7.5;   // radius, half height, m/s
 
 // f, s, u: forward, right, up in -1..1
-export function flyDrone(seed, pos, d, f, s, u, fast, yaw, dt) {
-  const sp = fast ? DRONE_FAST : DRONE_SPEED, n = Math.hypot(f, s) || 1, sy = Math.sin(yaw), cy = Math.cos(yaw), v = d.v;
+// (speed: optional top speed in m/s, for the tour)
+export function flyDrone(seed, pos, d, f, s, u, fast, yaw, dt, speed) {
+  const sp = speed || (fast ? DRONE_FAST : DRONE_SPEED), n = Math.hypot(f, s) || 1, sy = Math.sin(yaw), cy = Math.cos(yaw), v = d.v;
   const tx = (sy * f + cy * s) / n * sp, tz = (-cy * f + sy * s) / n * sp, ty = u * sp * 0.7;
   const a = 1 - Math.exp(-dt * 3.5);
   v[0] += (tx - v[0]) * a; v[1] += (ty - v[1]) * a; v[2] += (tz - v[2]) * a;

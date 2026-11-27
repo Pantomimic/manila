@@ -7,6 +7,7 @@ import { levelOf, levelSeed, groundAt, ceilAt, collideProps, FH, liveLight } fro
 import { createAudio } from './audio.js';
 import { createPhotos, AUTO_EVERY } from './photos.js';
 import { flyDrone } from './drone.js';
+import { createTour } from './tour.js';
 
 const $ = (id) => document.getElementById(id);
 const canvas = $('c'), menu = $('menu'), hud = $('hud');
@@ -75,6 +76,26 @@ async function start() {
     if (t.includes('?') && /(^|&)seed=\d+/.test(q) && /(^|&)x=/.test(q)) goQuery('?' + q); else e.target.value = '';
   };
   $('ver').textContent = 'build ' + __VERSION__;
+  // tour: the camera shows the seed by itself (tour.js). Started from the menu, with ?tour or ?tour=descend,
+  // or T while playing. On a touch screen it is the only way to see the game: a tap brings up the menu.
+  // Clicking the view (with a mouse) takes over, as the drone, wherever it is.
+  const touch = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+  if (touch) document.body.classList.add('touch');
+  const tour = createTour(seed);
+  let hintT = 0;
+  function startTour(mode) {
+    if (!drone) { drone = true; dr.y = cam.y; dv.fill(0); }
+    if (audio) audio.drone(-1);                       // no motor noise: it isn't a drone you're flying
+    tour.start(mode, pos, dr, cam.yaw, cam.pitch);
+    menu.classList.add('off'); hintT = 5;
+    if (document.pointerLockElement) document.exitPointerLock();
+    if (touch && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {});
+  }
+  function stopTour() { if (tour.mode) { tour.stop(); if (audio) audio.drone(0); } }
+  $('tourw').onclick = () => { wake(); startTour('wander'); };
+  $('tourd').onclick = () => { wake(); startTour('descend'); };
+  $('vhsbtn').onclick = () => setVhs(!R.look.camcorder);
+  menu.addEventListener('click', (e) => { if (tour.mode && e.target === menu) menu.classList.add('off'); });   // tap outside the controls: back to the tour
   function toggleDrone() {
     if (!drone) { drone = true; dr.y = cam.y; dv.fill(0); }
     else {                                              // drop to the floor from where the drone is
@@ -88,6 +109,11 @@ async function start() {
   const vhsEl = $('vhs'), vhsDate = $('vhsdate'), vhsTime = $('vhstime');
   try { R.look.camcorder = localStorage.getItem('backrooms.vhs') === '1'; } catch {}
   vhsEl.classList.toggle('off', !R.look.camcorder);
+  const setVhs = (on) => {
+    R.look.camcorder = on; vhsEl.classList.toggle('off', !on); $('vhsbtn').textContent = 'Camcorder look: ' + (on ? 'on' : 'off');
+    try { localStorage.setItem('backrooms.vhs', on ? '1' : ''); } catch {}
+  };
+  setVhs(R.look.camcorder);
   const MON = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
   const tapeDay = (MON[seed % 12] + '. ' + (1 + (seed >> 4) % 28) + ' ' + (1993 + (seed >> 9) % 7));
   const tapeStart = (seed >> 3) % (12 * 3600) + 3600;            // seconds past midnight when the tape starts
@@ -103,11 +129,14 @@ async function start() {
     keys.add(e.code);
     if (e.code === 'KeyH') stats = !stats;
     if (e.code === 'KeyM' && audio) audio.toggleMute();
+    if (e.code === 'Escape' && tour.mode && !document.pointerLockElement) { stopTour(); menu.classList.remove('off'); return; }
+    if (e.code === 'KeyV' && tour.mode && !document.pointerLockElement) setVhs(!R.look.camcorder);
     if (document.pointerLockElement !== canvas || e.repeat) return;
     if (e.code === 'KeyF') toggleDrone();
     if (e.code === 'KeyP') shoot = true;
     if (e.code === 'KeyO') { autoCam = !autoCam; autoT = 0; }
-    if (e.code === 'KeyV') { R.look.camcorder = !R.look.camcorder; vhsEl.classList.toggle('off', !R.look.camcorder); try { localStorage.setItem('backrooms.vhs', R.look.camcorder ? '1' : ''); } catch {} }
+    if (e.code === 'KeyV') setVhs(!R.look.camcorder);
+    if (e.code === 'KeyT') startTour(e.shiftKey ? 'descend' : 'wander');
     if (e.code === 'Space') e.preventDefault();
   });
   addEventListener('keyup', (e) => keys.delete(e.code));
@@ -159,10 +188,14 @@ async function start() {
       if (p && p.catch) p.catch(() => canvas.requestPointerLock());
     } catch { canvas.requestPointerLock(); }
   };
-  $('go').onclick = () => { wake(); lock(); };
-  canvas.onclick = () => { wake(); if (!document.pointerLockElement) lock(); };
+  $('go').onclick = () => { wake(); stopTour(); lock(); };
+  canvas.onclick = () => {
+    wake();
+    if (touch) { if (tour.mode) menu.classList.toggle('off'); return; }
+    stopTour(); if (!document.pointerLockElement) lock();
+  };
   canvas.oncontextmenu = (e) => e.preventDefault();
-  document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement === canvas && document.activeElement && document.activeElement.blur) document.activeElement.blur(); menu.classList.toggle('off', document.pointerLockElement === canvas); keys.clear(); zoom = false; skip = 2; autoCam = false; showPhotos(); });
+  document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement === canvas && document.activeElement && document.activeElement.blur) document.activeElement.blur(); if (!tour.mode) menu.classList.toggle('off', document.pointerLockElement === canvas); keys.clear(); zoom = false; skip = 2; autoCam = false; showPhotos(); });
   document.addEventListener('mousedown', (e) => { if (e.button === 2 && document.pointerLockElement === canvas) zoom = true; });
   document.addEventListener('mouseup', (e) => { if (e.button === 2) zoom = false; });
   let avg = 4, skip = 0;                      // running mean of |movement|; events to ignore after (re)locking
@@ -188,8 +221,9 @@ async function start() {
     R.resize(w, h);
 
     const locked = document.pointerLockElement === canvas;
-    autoTune(Math.min(rawDt, 0.5), locked);
-    if (drone) {
+    autoTune(Math.min(rawDt, 0.5), locked || !!tour.mode);
+    if (tour.mode) tour.step(pos, dr, cam, dt);
+    else if (drone) {
       const k = key;                                    // (keys are cleared whenever the mouse is let go)
       flyDrone(seed, pos, dr, k('KeyW') - k('KeyS'), k('KeyD') - k('KeyA'), k('Space') - k('KeyC'), k('ShiftLeft') || k('ShiftRight'), cam.yaw, dt);
     }
@@ -272,13 +306,14 @@ async function start() {
     if (audio) try {
       audio.listen(cam.x, cam.y, cam.z, cam.yaw);
       audio.update(seed, levelOf(drone ? dr.y : py + 1.0), cam.x, cam.z, now / 1000);
-      if (drone) audio.drone(Math.hypot(dv[0], dv[1], dv[2]));
+      if (drone && !tour.mode) audio.drone(Math.hypot(dv[0], dv[1], dv[2]));
     } catch (e) { console.error(e); audio = null; }
 
     fpsT += dt; fpsN++; if (fpsT >= 0.5) {
       if (R.look.camcorder) vhsTime.textContent = tapeClock(now / 1000);
       const st = R.stats;
-      hud.textContent = 'seed ' + seed + (drone ? '  ·  drone' : '') + (autoCam ? '  ·  auto camera' : '') + (photos.count ? '  ·  ' + photos.count + ' photos' : '') + (stats ? '\n' + (fpsN / fpsT).toFixed(0) + ' fps  ' + w + 'x' + h + '  ' + st.tris + ' tris  chunk ' + st.chunkX + ',' + st.chunkZ + '  level ' + st.level : '');
+      if (hintT > 0) hintT -= fpsT;
+      hud.textContent = (tour.mode && hintT > 0 ? (touch ? 'Tap for the menu\n' : 'Click to take over  ·  Esc for the menu\n') : '') + 'seed ' + seed + (tour.mode ? '  ·  ' + (tour.mode === 'descend' ? 'descending' : 'touring') + (tour.mode === 'descend' ? ', level ' + levelOf(dr.y) : '') : drone ? '  ·  drone' : '') + (autoCam ? '  ·  auto camera' : '') + (photos.count ? '  ·  ' + photos.count + ' photos' : '') + (stats ? '\n' + (fpsN / fpsT).toFixed(0) + ' fps  ' + w + 'x' + h + '  ' + st.tris + ' tris  chunk ' + st.chunkX + ',' + st.chunkZ + '  level ' + st.level : '');
       fpsT = 0; fpsN = 0;
     }
   }
@@ -299,6 +334,7 @@ async function start() {
   }
 
   R.stream(cam.x, drone ? levelOf(dr.y) * FH : py, cam.z, true);   // whole start area before the first frame
+  if (qs.has('tour') || touch) startTour(qs.get('tour') === 'descend' ? 'descend' : 'wander');
   requestAnimationFrame((t) => { last = t; requestAnimationFrame(frame); });
 }
 

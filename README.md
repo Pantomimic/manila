@@ -31,6 +31,10 @@ There is nothing to fight. There is a lot to find.
 - **Sound built from nothing:** the ballast hum, the odd door slamming somewhere, a phone ringing,
   and footsteps that aren't yours. All of it is synthesized with Web Audio and placed in 3D.
 - **Camcorder look (V):** tape wobble, chroma smear, tracking noise and a date stamp.
+- **Tours (T, or from the menu):** sit back and let the camera show you the seed. It can wander from
+  room to room through doorways, or descend, sinking through holes in the floor one level at a
+  time. On phones and tablets the tours are how you see it: tap for the menu. Add `?tour` (or
+  `?tour=descend`) to a link to start it touring.
 - **Camera drone (F):** fly up through holes and stairwells, and out through windows.
 - **Photo mode (P, or O for one every 2 seconds):** saves your photos as a .zip, or straight to a
   folder. A `where.txt` file lists a link for each photo that reopens the game at that exact spot.
@@ -54,6 +58,7 @@ There is nothing to fight. There is a lot to find.
 | F | Drone on/off (Space up, C down) |
 | P / O | Take a photo / auto camera |
 | V | Camcorder look |
+| T / Shift+T | Tour: wander / descend (click to take over) |
 | M | Mute |
 | H | Stats |
 | Esc | Menu: seed, photos, volume, mouse speed |
